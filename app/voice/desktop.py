@@ -1,8 +1,10 @@
 import argparse
+import time
 from pathlib import Path
 
 from app.services.assistant import respond
 from app.voice.service import (
+    listen_for_utterance,
     load_voice,
     play_recording,
     record_microphone,
@@ -19,7 +21,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run Obito's local, command-based voice assistant."
     )
-    parser.add_argument("--seconds", type=float, default=5.0)
+    parser.add_argument(
+        "--seconds",
+        type=float,
+        default=15.0,
+        help="Maximum length of one spoken turn before it is processed.",
+    )
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--speech-model", default="base")
     parser.add_argument("--audio-test", action="store_true")
@@ -42,20 +49,17 @@ def main() -> None:
         return
 
     transcriber = load_transcriber(args.speech_model)
-    speak(voice, "Obito is ready. Say help to hear available commands.")
+    speak(
+        voice,
+        "Obito is listening. Speak naturally, then pause when you are finished. "
+        "Say help for commands or stop to exit.",
+    )
 
     while True:
-        try:
-            input("Press Enter, then speak...")
-        except EOFError:
-            return
-
-        recording = record_microphone(args.seconds)
+        print("Listening...")
+        recording = listen_for_utterance(max_utterance_seconds=args.seconds)
         message = transcribe_recording(transcriber, recording)
         if not message:
-            reply = "I did not catch that. Please try again."
-            print(f"Obito: {reply}")
-            speak(voice, reply)
             continue
 
         print(f"You: {message}")
@@ -64,6 +68,7 @@ def main() -> None:
         speak(voice, response.text)
         if response.should_exit:
             return
+        time.sleep(0.75)
 
 
 if __name__ == "__main__":

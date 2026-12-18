@@ -1,3 +1,5 @@
+from collections import deque
+import math
 import wave
 import importlib
 from pathlib import Path
@@ -59,6 +61,53 @@ def record_microphone(
     )
     sounddevice.wait()
     return recording
+
+
+def listen_for_utterance(
+    sample_rate: int = 16000,
+    silence_seconds: float = 1.0,
+    max_utterance_seconds: float = 15.0,
+    threshold: float = 500.0,
+) -> NDArray[np.int16]:
+    if sample_rate <= 0 or silence_seconds <= 0 or max_utterance_seconds <= 0:
+        raise ValueError("Audio timing values must be greater than zero.")
+    if threshold < 0:
+        raise ValueError("Audio threshold cannot be negative.")
+
+    block_seconds = 0.03
+    block_size = int(sample_rate * block_seconds)
+    silence_block_limit = math.ceil(silence_seconds / block_seconds)
+    utterance_block_limit = math.ceil(max_utterance_seconds / block_seconds)
+    pre_roll = deque(maxlen=math.ceil(0.25 / block_seconds))
+    audio_blocks: list[NDArray[np.int16]] = []
+    speech_blocks = 0
+
+    sounddevice = _sounddevice()
+    with sounddevice.InputStream(
+        samplerate=sample_rate,
+        channels=1,
+        dtype="int16",
+        blocksize=block_size,
+    ) as stream:
+        while speech_blocks < 2:
+            data, _ = stream.read(block_size)
+            block = data.reshape(-1).copy()
+            pre_roll.append(block)
+            level = float(np.sqrt(np.mean(block.astype(np.float32) ** 2)))
+            speech_blocks = speech_blocks + 1 if level >= threshold else 0
+
+        audio_blocks.extend(pre_roll)
+        silence_blocks = 0
+        for _ in range(utterance_block_limit):
+            data, _ = stream.read(block_size)
+            block = data.reshape(-1).copy()
+            audio_blocks.append(block)
+            level = float(np.sqrt(np.mean(block.astype(np.float32) ** 2)))
+            silence_blocks = silence_blocks + 1 if level < threshold else 0
+            if silence_blocks >= silence_block_limit:
+                break
+
+    return np.concatenate(audio_blocks).reshape(-1, 1)
 
 
 def save_recording(

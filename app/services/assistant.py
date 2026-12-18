@@ -10,15 +10,19 @@ class AssistantReply:
 
 
 def respond(message: str, now: datetime | None = None) -> AssistantReply:
-    normalized = " ".join(message.casefold().strip().split())
+    normalized = re.sub(
+        r"[^\w\s']",
+        "",
+        " ".join(message.casefold().strip().split()),
+    )
 
     if normalized in {"exit", "quit", "stop", "goodbye"}:
         return AssistantReply("Goodbye.", should_exit=True)
 
-    if re.fullmatch(r"(hi|hello|hey)( obito)?[.!]?", normalized):
+    if re.fullmatch(r"(hi|hello|hey)( obito)?", normalized):
         return AssistantReply("Hello! I am Obito. How can I help?")
 
-    if normalized in {"help", "what can you do", "what can you do?"}:
+    if normalized in {"help", "what can you do"}:
         return AssistantReply(
             "I can greet you, tell you the time or date, repeat a phrase, "
             "and end the session. More skills can be added."

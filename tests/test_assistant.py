@@ -18,7 +18,7 @@ def test_repeat_command_repeats_requested_phrase() -> None:
 
 
 def test_exit_command_requests_shutdown() -> None:
-    result = respond("stop")
+    result = respond("Stop.")
 
     assert result.text == "Goodbye."
     assert result.should_exit

@@ -22,23 +22,23 @@ tests/              Automated tests
 ## Run the local voice assistant
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m piper_tts.download_voices en_US-lessac-medium --data-dir models\voices
-python -m app.voice.desktop
+.\run_obito.ps1
 ```
 
-The first launch downloads the Faster-Whisper `base` model for local speech
-recognition. The Piper command downloads the local speech output voice. Press
-Enter to record a five-second turn; say `help`, `hello`, `what time is it`,
-`what is today's date`, `repeat after me ...`, or `stop`. Use `--seconds 8` to
-change recording duration or `--speech-model tiny` for a smaller transcription
-model. Speech is processed locally after its model is downloaded. Model files
-and microphone recordings are excluded from Git.
+In VS Code, press `Ctrl+Shift+B` and choose **Obito: setup and run voice assistant**.
 
-Run `python -m app.voice.desktop --audio-test` to test microphone recording and
-playback without speech recognition.
+The launcher creates `.venv` if needed, installs packages, downloads the Piper
+voice if missing, then starts Obito. Faster-Whisper downloads its `base` model
+on first launch. Obito then listens continuously: speak, pause for about one
+second, and it will respond without pressing Enter. Say `help`, `hello`,
+`what time is it`, `what is today's date`, `repeat after me ...`, or `stop`.
+Options: `.\run_obito.ps1 -Seconds 20 -SpeechModel tiny`. `Seconds` sets the
+maximum length for one utterance. Speech is processed locally after models
+download; downloaded models and recordings are excluded from Git. The
+microphone stays active while Obito is running.
+
+Run `.\run_obito.ps1 -AudioTest` to test microphone recording and playback
+without speech recognition.
 
 The FastAPI scaffold can still be started with `uvicorn app.main:app --reload`;
 currently it exposes only `/health`. Assistant commands are intentionally
