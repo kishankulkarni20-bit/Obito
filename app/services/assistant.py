@@ -1,8 +1,13 @@
 from dataclasses import dataclass
 from datetime import datetime
+from random import choice
 import re
 
 from app.rag.animal_knowledge import answer_animal_question, list_animals
+
+WAKE_ACKNOWLEDGEMENT = "Hi! I am here. What would you like to know?"
+WAKE_PHRASE = re.compile(r"^\s*hey\s+obito\b[\s,!?;:.—-]*", re.IGNORECASE)
+ANIMAL_OPENERS = ("Sure! ", "Of course, ", "Good question. ")
 
 
 @dataclass(frozen=True)
@@ -11,7 +16,18 @@ class AssistantReply:
     should_exit: bool = False
 
 
+def extract_wake_phrase(message: str) -> tuple[bool, str]:
+    match = WAKE_PHRASE.match(message)
+    if not match:
+        return False, message.strip()
+    return True, message[match.end() :].strip()
+
+
 def respond(message: str, now: datetime | None = None) -> AssistantReply:
+    has_wake_phrase, message = extract_wake_phrase(message)
+    if has_wake_phrase and not message:
+        return AssistantReply(WAKE_ACKNOWLEDGEMENT)
+
     normalized = re.sub(
         r"[^\w\s']",
         "",
@@ -22,7 +38,7 @@ def respond(message: str, now: datetime | None = None) -> AssistantReply:
         return AssistantReply("Goodbye.", should_exit=True)
 
     if re.fullmatch(r"(hi|hello|hey)( obito)?", normalized):
-        return AssistantReply("Hello! I am Obito. How can I help?")
+        return AssistantReply("Hey! I am Obito. What can I help with?")
 
     if normalized in {"help", "what can you do"}:
         return AssistantReply(
@@ -36,7 +52,9 @@ def respond(message: str, now: datetime | None = None) -> AssistantReply:
         "what is the time",
     }:
         current_time = now or datetime.now()
-        return AssistantReply(f"It is {current_time.strftime('%I:%M %p').lstrip('0')}.")
+        return AssistantReply(
+            f"It's {current_time.strftime('%I:%M %p').lstrip('0')} right now."
+        )
 
     if normalized in {
         "what is the date",
@@ -52,10 +70,14 @@ def respond(message: str, now: datetime | None = None) -> AssistantReply:
 
     animal_answer = answer_animal_question(message)
     if animal_answer:
-        return AssistantReply(animal_answer)
+        if animal_answer.startswith("Which animal") or animal_answer.startswith(
+            "Please name"
+        ):
+            return AssistantReply(animal_answer)
+        return AssistantReply(f"{choice(ANIMAL_OPENERS)}{animal_answer}")
 
     animals = ", ".join(list_animals())
     return AssistantReply(
-        "I could not find a matching fact in my local animal files. "
-        f"They currently cover: {animals}. Say help for other commands."
+        "Sorry, I do not have that in my animal notes yet. "
+        f"I can tell you about {animals}. Say help if you want to hear my commands."
     )

@@ -31,14 +31,18 @@ In VS Code, press `Ctrl+Shift+B` and choose **Obito: setup and run voice assista
 
 The launcher creates `.venv` if needed, installs packages, downloads the Piper
 voice if missing, then starts Obito. Faster-Whisper downloads its `base` model
-on first launch. Obito then listens continuously: speak, pause for about one
-second, and it will respond without pressing Enter. Say `help`, `hello`,
-`what time is it`, `what is today's date`, `repeat after me ...`, or `stop`.
-You can ask animal questions such as "What do elephants eat?" or "Where do
-penguins live?". Obito retrieves relevant fact sections from `knowledge\animals`
-using a locally computed TF-IDF vector index and speaks the source text; it does
-not invent facts. Add one Markdown file per animal with `Aliases:`, `## Overview`,
-and fact sections such as `## Habitat` and `## Diet`. Options:
+on first launch. Obito listens continuously and waits for **"Hey Obito"**.
+Say the wake phrase, pause, then ask a question; it acknowledges the wake
+phrase politely and accepts a follow-up question within ten seconds. Otherwise,
+start each question with the wake phrase. Say `stop` after the wake phrase to
+exit.
+Other commands include `help`, `hello`, `what time is it`, `what is today's
+date`, and `repeat after me ...`. You can ask animal questions such as "What do
+elephants eat?" or "Where do penguins live?". Obito retrieves relevant fact
+sections from `knowledge\animals` using a locally computed TF-IDF vector index
+and speaks the source text; it does not invent facts. Add one Markdown file
+per animal with `Aliases:`, `## Overview`, and fact sections such as
+`## Habitat` and `## Diet`. Options:
 `.\run_obito.ps1 -Seconds 20 -SpeechModel tiny`. `Seconds` sets the maximum
 length for one utterance. Speech is processed locally after models download;
 downloaded models and recordings are excluded from Git. The microphone stays

@@ -288,7 +288,7 @@ def answer_animal_question(
         ):
             return "Please name the animal so I can find the right information."
 
-    return f"{best_chunk.animal}. {best_chunk.topic.title()}: {best_chunk.text}"
+    return best_chunk.text
 
 
 def list_animals(knowledge_dir: Path = ANIMAL_KNOWLEDGE_DIR) -> tuple[str, ...]:

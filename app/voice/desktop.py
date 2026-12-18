@@ -2,7 +2,11 @@ import argparse
 import time
 from pathlib import Path
 
-from app.services.assistant import respond
+from app.services.assistant import (
+    WAKE_ACKNOWLEDGEMENT,
+    extract_wake_phrase,
+    respond,
+)
 from app.voice.service import (
     listen_for_utterance,
     load_voice,
@@ -51,23 +55,35 @@ def main() -> None:
     transcriber = load_transcriber(args.speech_model)
     speak(
         voice,
-        "Obito is listening. Speak naturally, then pause when you are finished. "
-        "Say help for commands or stop to exit.",
+        "Obito is listening. Say Hey Obito to begin, then ask your question. "
+        "Say stop after the wake phrase to exit.",
     )
 
+    awake_until = 0.0
     while True:
-        print("Listening...")
+        print("Listening for Hey Obito...")
         recording = listen_for_utterance(max_utterance_seconds=args.seconds)
-        message = transcribe_recording(transcriber, recording)
-        if not message:
+        transcription = transcribe_recording(transcriber, recording)
+        if not transcription:
             continue
 
-        print(f"You: {message}")
+        has_wake_phrase, message = extract_wake_phrase(transcription)
+        if has_wake_phrase and not message:
+            print(f"Obito: {WAKE_ACKNOWLEDGEMENT}")
+            speak(voice, WAKE_ACKNOWLEDGEMENT)
+            time.sleep(0.75)
+            awake_until = time.monotonic() + 10.0
+            continue
+        if not has_wake_phrase and time.monotonic() >= awake_until:
+            continue
+
+        print(f"You: {message or transcription}")
         response = respond(message)
         print(f"Obito: {response.text}")
         speak(voice, response.text)
         if response.should_exit:
             return
+        awake_until = 0.0
         time.sleep(0.75)
 
 

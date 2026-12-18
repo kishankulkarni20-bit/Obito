@@ -16,7 +16,7 @@ def test_animal_question_retrieves_matching_fact_section(tmp_path: Path) -> None
 
     answer = answer_animal_question("What do elephants eat?", tmp_path)
 
-    assert answer == "Elephant. Diet: Elephants eat grasses, leaves, and bark."
+    assert answer == "Elephants eat grasses, leaves, and bark."
 
 
 def test_animal_question_retrieves_overview(tmp_path: Path) -> None:
@@ -30,7 +30,7 @@ def test_animal_question_retrieves_overview(tmp_path: Path) -> None:
 
     answer = answer_animal_question("Tell me about a lion.", tmp_path)
 
-    assert answer == "Lion. Overview: Lions are large cats."
+    assert answer == "Lions are large cats."
 
 
 def test_unknown_animal_returns_no_answer(tmp_path: Path) -> None:
@@ -81,4 +81,4 @@ def test_question_without_animal_name_uses_vector_similarity(
     answer = answer_animal_question("Which animal is the fastest on land?", tmp_path)
 
     assert answer is not None
-    assert answer.startswith("Cheetah.")
+    assert answer.startswith("The cheetah is the fastest land animal.")
