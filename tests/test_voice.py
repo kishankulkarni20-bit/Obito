@@ -43,27 +43,15 @@ def test_voice_turn_rejects_empty_audio() -> None:
     assert response.json()["detail"] == "The uploaded audio is empty."
 
 
-def test_voice_turn_reports_missing_configuration(monkeypatch) -> None:
-    def missing_configuration(
-        audio_data: bytes,
-        filename: str,
-        content_type: str,
-    ) -> tuple[str, str, bytes]:
-        raise voice_route.VoiceConfigurationError("Missing API key.")
-
-    monkeypatch.setattr(voice_route, "process_voice_turn", missing_configuration)
-
+def test_voice_turn_reports_unconfigured_provider() -> None:
     response = client.post(
         "/api/voice/turn",
         files={"audio": ("recording.webm", b"sample audio", "audio/webm")},
     )
 
     assert response.status_code == 503
-    assert response.json()["detail"] == "Missing API key."
+    assert response.json()["detail"] == (
+        "Voice processing is not configured. Select and connect a voice provider."
+    )
 
 
-def test_voice_page_is_served() -> None:
-    response = client.get("/")
-
-    assert response.status_code == 200
-    assert "Obito Voice Assistant" in response.text

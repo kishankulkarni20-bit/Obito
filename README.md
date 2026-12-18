@@ -1,8 +1,8 @@
 # Obito
 
-Obito is a browser-based voice assistant starter built with FastAPI. Its first
-voice loop records microphone audio, transcribes it, generates a response, and
-returns spoken audio. MCP tools and RAG are planned next integrations.
+Obito is a desktop audio prototype with a FastAPI scaffold. Piper provides local
+speech output, and `sounddevice`/NumPy capture and play microphone audio.
+Speech recognition, AI responses, MCP tools, and RAG are not connected yet.
 
 ## Project layout
 
@@ -13,28 +13,26 @@ app/
   mcp/              MCP server and tool integrations
   rag/              Retrieval and vector-store integration
   services/         Assistant orchestration
-  voice/            Speech-to-text and text-to-speech pipeline
-  web/              Browser voice interface
+  voice/            Local desktop audio and Piper speech output
   main.py           FastAPI application
 tests/              Automated tests
 ```
 
-## Run locally
+## Run the desktop audio test
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env
-# Edit .env and replace the placeholder with your OpenAI API key.
-uvicorn app.main:app --reload
+python -m piper_tts.download_voices en_US-lessac-medium --data-dir models\voices
+python -m app.voice.desktop
 ```
 
-Open `http://127.0.0.1:8000` in your browser and allow microphone access.
-The voice endpoint is `POST /api/voice/turn`; API documentation is available at
-`http://127.0.0.1:8000/docs`.
+The first command downloads the Piper voice model. The desktop test speaks a
+prompt, records from the default microphone for five seconds, saves a WAV file
+under `data\recordings`, and plays it back. Use `--seconds 8` to change the
+recording length.
 
-The initial speech and response pipeline uses OpenAI transcription, Responses,
-and text-to-speech APIs. Add your own API key to the environment; never commit
-it to source control. MCP tool calling and RAG/vector-store retrieval are not
-connected yet.
+The FastAPI scaffold can still be started with `uvicorn app.main:app --reload`.
+Its voice endpoint returns `503` until speech recognition and an assistant
+response engine are added.

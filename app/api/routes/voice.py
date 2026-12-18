@@ -1,14 +1,11 @@
 import base64
-import logging
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from openai import OpenAIError
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from app.voice.service import VoiceConfigurationError, process_voice_turn
+from app.voice.service import VoiceProviderNotConfigured, process_voice_turn
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 MAX_AUDIO_SIZE = 25 * 1024 * 1024
 
@@ -35,14 +32,8 @@ async def voice_turn(audio: UploadFile = File(...)) -> VoiceTurnResponse:
             audio.filename or "recording.webm",
             audio.content_type or "audio/webm",
         )
-    except VoiceConfigurationError as error:
+    except VoiceProviderNotConfigured as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
-    except OpenAIError as error:
-        logger.exception("Voice provider request failed")
-        raise HTTPException(
-            status_code=502,
-            detail="The voice provider could not complete the request.",
-        ) from error
 
     if not transcript.strip() or not reply.strip() or not spoken_audio:
         raise HTTPException(
