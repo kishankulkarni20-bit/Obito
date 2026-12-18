@@ -22,3 +22,10 @@ def test_exit_command_requests_shutdown() -> None:
 
     assert result.text == "Goodbye."
     assert result.should_exit
+
+
+def test_animal_question_uses_local_rag_notes() -> None:
+    response = respond("What do elephants eat?")
+
+    assert response.text.startswith("African elephant. Diet:")
+    assert "grasses, leaves, bark" in response.text

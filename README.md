@@ -2,8 +2,9 @@
 
 Obito is a desktop voice assistant prototype with a FastAPI scaffold. Piper
 provides local speech output, and Faster-Whisper transcribes speech locally.
-Obito's reply logic is implemented as explicit commands; no hosted AI service
-or third-party language model is used. MCP tools and RAG are not connected yet.
+Obito uses hand-written commands and local RAG over animal fact files; it does
+not use a hosted AI service or third-party language model. MCP tools and a
+vector database are not connected yet.
 
 ## Project layout
 
@@ -12,7 +13,8 @@ app/
   api/routes/       HTTP endpoints
   core/             Application configuration
   mcp/              MCP server and tool integrations
-  rag/              Retrieval and vector-store integration
+  rag/              Local TF-IDF vector retrieval
+  knowledge/animals/ Local animal information files
   services/         Assistant orchestration
   voice/            Microphone, local speech recognition, and Piper output
   main.py           FastAPI application
@@ -32,15 +34,21 @@ voice if missing, then starts Obito. Faster-Whisper downloads its `base` model
 on first launch. Obito then listens continuously: speak, pause for about one
 second, and it will respond without pressing Enter. Say `help`, `hello`,
 `what time is it`, `what is today's date`, `repeat after me ...`, or `stop`.
-Options: `.\run_obito.ps1 -Seconds 20 -SpeechModel tiny`. `Seconds` sets the
-maximum length for one utterance. Speech is processed locally after models
-download; downloaded models and recordings are excluded from Git. The
-microphone stays active while Obito is running.
+You can ask animal questions such as "What do elephants eat?" or "Where do
+penguins live?". Obito retrieves relevant fact sections from `knowledge\animals`
+using a locally computed TF-IDF vector index and speaks the source text; it does
+not invent facts. Add one Markdown file per animal with `Aliases:`, `## Overview`,
+and fact sections such as `## Habitat` and `## Diet`. Options:
+`.\run_obito.ps1 -Seconds 20 -SpeechModel tiny`. `Seconds` sets the maximum
+length for one utterance. Speech is processed locally after models download;
+downloaded models and recordings are excluded from Git. The microphone stays
+active while Obito is running.
 
 Run `.\run_obito.ps1 -AudioTest` to test microphone recording and playback
 without speech recognition.
 
-The FastAPI scaffold can still be started with `uvicorn app.main:app --reload`;
-currently it exposes only `/health`. Assistant commands are intentionally
-hand-written in [app/services/assistant.py](app/services/assistant.py); add new
-explicit skills there.
+The RAG index is rebuilt from the Markdown files in memory; no external
+embedding service or persistent vector database is currently used. The FastAPI
+scaffold can still be started with `uvicorn app.main:app --reload`; currently it
+exposes only `/health`. Assistant commands are hand-written in
+[app/services/assistant.py](app/services/assistant.py).

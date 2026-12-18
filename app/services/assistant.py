@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 import re
 
+from app.rag.animal_knowledge import answer_animal_question, list_animals
+
 
 @dataclass(frozen=True)
 class AssistantReply:
@@ -25,7 +27,7 @@ def respond(message: str, now: datetime | None = None) -> AssistantReply:
     if normalized in {"help", "what can you do"}:
         return AssistantReply(
             "I can greet you, tell you the time or date, repeat a phrase, "
-            "and end the session. More skills can be added."
+            "answer questions from my animal files, and end the session."
         )
 
     if normalized in {
@@ -48,7 +50,12 @@ def respond(message: str, now: datetime | None = None) -> AssistantReply:
     if repeat_match:
         return AssistantReply(repeat_match.group(1).strip())
 
+    animal_answer = answer_animal_question(message)
+    if animal_answer:
+        return AssistantReply(animal_answer)
+
+    animals = ", ".join(list_animals())
     return AssistantReply(
-        f"I heard you say: {message.strip()}. "
-        "I do not have a command for that yet. Say help to hear what I can do."
+        "I could not find a matching fact in my local animal files. "
+        f"They currently cover: {animals}. Say help for other commands."
     )
