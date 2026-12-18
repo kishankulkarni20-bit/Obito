@@ -107,8 +107,13 @@
           new Blob([audioBytes], { type: result.audio_content_type }),
         );
         player.hidden = false;
-        await player.play();
-        status.textContent = "Ready";
+        try {
+          await player.play();
+          status.textContent = "Ready";
+        } catch (error) {
+          if (error.name !== "NotAllowedError") throw error;
+          status.textContent = "Response ready. Press play to listen.";
+        }
       }
 
       recordButton.addEventListener("click", async () => {

@@ -22,7 +22,7 @@ class VoiceTurnResponse(BaseModel):
 
 @router.post("/turn", response_model=VoiceTurnResponse)
 async def voice_turn(audio: UploadFile = File(...)) -> VoiceTurnResponse:
-    audio_data = await audio.read()
+    audio_data = await audio.read(MAX_AUDIO_SIZE + 1)
     if not audio_data:
         raise HTTPException(status_code=400, detail="The uploaded audio is empty.")
     if len(audio_data) > MAX_AUDIO_SIZE:

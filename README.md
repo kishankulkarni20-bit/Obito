@@ -25,7 +25,8 @@ tests/              Automated tests
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:OPENAI_API_KEY = "your_api_key"
+Copy-Item .env.example .env
+# Edit .env and replace the placeholder with your OpenAI API key.
 uvicorn app.main:app --reload
 ```
 

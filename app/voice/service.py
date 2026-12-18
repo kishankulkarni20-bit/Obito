@@ -1,6 +1,13 @@
 import os
 
-from openai import OpenAI
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv() -> bool:
+        return False
+from importlib import import_module
+
+load_dotenv()
 
 
 class VoiceConfigurationError(RuntimeError):
@@ -18,6 +25,7 @@ def process_voice_turn(
             "Set OPENAI_API_KEY in your environment before using voice features."
         )
 
+    OpenAI = import_module("openai").OpenAI
     client = OpenAI(api_key=api_key)
     transcription = client.audio.transcriptions.create(
         model="gpt-4o-mini-transcribe",

@@ -1,4 +1,4 @@
-from fastapi.testclient import TestClient
+from starlette.testclient import TestClient
 
 import app.api.routes.voice as voice_route
 from app.main import app
@@ -41,6 +41,25 @@ def test_voice_turn_rejects_empty_audio() -> None:
 
     assert response.status_code == 400
     assert response.json()["detail"] == "The uploaded audio is empty."
+
+
+def test_voice_turn_reports_missing_configuration(monkeypatch) -> None:
+    def missing_configuration(
+        audio_data: bytes,
+        filename: str,
+        content_type: str,
+    ) -> tuple[str, str, bytes]:
+        raise voice_route.VoiceConfigurationError("Missing API key.")
+
+    monkeypatch.setattr(voice_route, "process_voice_turn", missing_configuration)
+
+    response = client.post(
+        "/api/voice/turn",
+        files={"audio": ("recording.webm", b"sample audio", "audio/webm")},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Missing API key."
 
 
 def test_voice_page_is_served() -> None:
