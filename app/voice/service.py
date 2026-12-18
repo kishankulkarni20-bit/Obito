@@ -1,10 +1,21 @@
 import wave
+import importlib
 from pathlib import Path
 
 import numpy as np
-import sounddevice as sd
 from numpy.typing import NDArray
 from piper_tts import PiperVoice
+
+
+def _sounddevice():
+    try:
+        return importlib.import_module("sounddevice")
+    except ModuleNotFoundError as exc:
+        if exc.name != "sounddevice":
+            raise
+        raise RuntimeError(
+            "Audio recording and playback require the 'sounddevice' package."
+        ) from exc
 
 
 def load_voice(model_path: Path) -> PiperVoice:
@@ -27,8 +38,9 @@ def speak(voice: PiperVoice, text: str) -> None:
             for chunk in chunks
         ]
     )
-    sd.play(audio, samplerate=chunks[0].sample_rate)
-    sd.wait()
+    sounddevice = _sounddevice()
+    sounddevice.play(audio, samplerate=chunks[0].sample_rate)
+    sounddevice.wait()
 
 
 def record_microphone(
@@ -38,13 +50,14 @@ def record_microphone(
     if seconds <= 0:
         raise ValueError("Recording duration must be greater than zero.")
 
-    recording = sd.rec(
+    sounddevice = _sounddevice()
+    recording = sounddevice.rec(
         int(seconds * sample_rate),
         samplerate=sample_rate,
         channels=1,
         dtype="int16",
     )
-    sd.wait()
+    sounddevice.wait()
     return recording
 
 
@@ -65,5 +78,6 @@ def play_recording(
     recording: NDArray[np.int16],
     sample_rate: int = 16000,
 ) -> None:
-    sd.play(recording, samplerate=sample_rate)
-    sd.wait()
+    sounddevice = _sounddevice()
+    sounddevice.play(recording, samplerate=sample_rate)
+    sounddevice.wait()
